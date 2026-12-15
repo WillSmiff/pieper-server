@@ -18,6 +18,10 @@ create the first admin, or to get back in when no admin can sign in.
                                                # a connection that uses the old token)
     python manage.py del-device pager-01
     python manage.py devices
+    python manage.py add-integration monitor   # prints the integration token once
+    python manage.py rotate-integration monitor
+    python manage.py del-integration monitor
+    python manage.py integrations
     python manage.py phone-token               # new token for Asterisk (printed on stdout only)
     python manage.py phone-pin                 # set the PIN callers enter (prompts)
     python manage.py phone-off                 # remove the PIN: phone paging is disabled
@@ -76,6 +80,9 @@ def main() -> int:
     for cmd in ("add-device", "rotate-device", "del-device"):
         sub.add_parser(cmd).add_argument("name")
     sub.add_parser("devices")
+    for cmd in ("add-integration", "rotate-integration", "del-integration"):
+        sub.add_parser(cmd).add_argument("name")
+    sub.add_parser("integrations")
     for cmd in ("phone-token", "phone-pin", "phone-off", "phone-status"):
         sub.add_parser(cmd)
     args = p.parse_args()
@@ -177,6 +184,32 @@ def main() -> int:
     elif args.cmd == "devices":
         for d in db.list_devices():
             print(f"{d['name']:<24} last seen {d['last_seen'] or 'never'}")
+    elif args.cmd == "add-integration":
+        if not valid_name(name):
+            return fail("Use 1-32 letters, digits, dots, dashes or underscores.")
+        try:
+            token = db.add_integration(name)
+        except sqlite3.IntegrityError:
+            return fail(f"Integration '{name}' already exists.")
+        audit("integration_created", name)
+        print(f"Integration '{name}' token (put it in the other service; it is not shown again):")
+        print(f"\n    {token}\n")
+    elif args.cmd == "rotate-integration":
+        token = db.rotate_integration_token(name)
+        if token is None:
+            return fail(f"No such integration '{name}'.")
+        audit("integration_token_rotated", name)
+        print(f"New token for '{name}' (the old one no longer works):")
+        print(f"\n    {token}\n")
+    elif args.cmd == "del-integration":
+        if not db.delete_integration(name):
+            return fail(f"No such integration '{name}'.")
+        audit("integration_deleted", name)
+        print(f"Deleted integration '{name}'.")
+    elif args.cmd == "integrations":
+        for i in db.list_integrations():
+            state = "enabled" if i["enabled"] else "disabled"
+            print(f"{i['name']:<24} {state:<9} last used {i['last_used'] or 'never'}")
     elif args.cmd == "phone-token":
         token = new_device_token()
         db.set_setting(phone.TOKEN_SETTING, hash_token(token))

@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import admin, config, db, paging, phone
+from . import admin, config, db, hooks, paging, phone
 from .paging import clean_text, drawing_json, page_payload
 from .auth import (
     Ctx, check_password, clear_failures, client_ip, get_ctx, is_throttled, page,
@@ -72,6 +72,7 @@ app.add_middleware(
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 app.include_router(admin.router)
 app.include_router(phone.router)
+app.include_router(hooks.router)
 
 
 def _same_site_request(request: Request) -> bool:

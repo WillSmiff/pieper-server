@@ -55,6 +55,11 @@ PHONE_MAX_FAILURES = int(os.environ.get("PAGER_PHONE_MAX_FAILURES", "5"))
 # Longest numeric page a caller can type (press *, digits, #).
 PHONE_NUMBER_MAX_LENGTH = int(os.environ.get("PAGER_PHONE_NUMBER_MAX_LENGTH", "20"))
 
+# Integrations (webhooks): each may send at most HOOK_MAX_PAGES pages per
+# HOOK_WINDOW_SECONDS, so a flapping monitor can't flood the pagers.
+HOOK_MAX_PAGES = int(os.environ.get("PAGER_HOOK_MAX_PAGES", "10"))
+HOOK_WINDOW_SECONDS = int(os.environ.get("PAGER_HOOK_WINDOW_SECONDS", "300"))
+
 # How many missed messages a device can fetch with a "sync" request.
 SYNC_LIMIT = int(os.environ.get("PAGER_SYNC_LIMIT", "20"))
 

@@ -245,6 +245,52 @@
     });
   };
 
+  // ------------------------------------------------------- integrations
+
+  const HOOK_HELP = "Send it as: Authorization: Bearer <token> to POST /api/hooks/page.";
+
+  function renderIntegrations(data) {
+    const minutes = Math.round(data.window_seconds / 60);
+    $("hook-limit").textContent =
+      `Each integration may send at most ${data.max_pages} pages per ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+    replaceRows("integrations", data.integrations.map((i) => {
+      const tr = el("tr");
+      tr.append(el("td", null, i.name));
+      tr.append(el("td", i.enabled ? "ok" : "warn", i.enabled ? "Enabled" : "Disabled"));
+      tr.append(el("td", "muted", fmtTime(i.last_used)));
+      tr.append(el("td", "muted", fmtTime(i.created_at)));
+      const actions = el("td", "actions");
+      const path = `/api/admin/integrations/${enc(i.name)}`;
+      actions.append(button("New token", "secondary", () => act(
+        `Issue a new token for ${i.name}? The old token stops working immediately.`,
+        async () => {
+          const r = await api("POST", `${path}/rotate`);
+          showSecret("Integration token", `New token for ${r.name}. ${HOOK_HELP}`, r.token);
+        })));
+      actions.append(button(i.enabled ? "Disable" : "Enable", "secondary", () => act(
+        i.enabled ? `Disable ${i.name}? Its pages are refused until you enable it again.` : null,
+        async () => {
+          await api("POST", `${path}/enabled`, { enabled: !i.enabled });
+          return `${i.name} is ${i.enabled ? "disabled" : "enabled"}.`;
+        })));
+      actions.append(button("Delete", "danger", () => act(
+        `Delete integration ${i.name}? Its token stops working immediately.`,
+        async () => { await api("DELETE", path); return `Deleted ${i.name}.`; })));
+      tr.append(actions);
+      return tr;
+    }), "No integrations yet.", 5);
+  }
+
+  $("add-integration").onsubmit = (e) => {
+    e.preventDefault();
+    const form = e.target;
+    act(null, async () => {
+      const r = await api("POST", "/api/admin/integrations", { name: form.name.value.trim() });
+      form.reset();
+      showSecret("Integration token", `Integration ${r.name} was created. ${HOOK_HELP}`, r.token);
+    });
+  };
+
   // --------------------------------------------------------- phone line
 
   function renderPhone(p) {
@@ -337,16 +383,18 @@
 
   async function loadAll() {
     try {
-      const [users, devices, audit, history, phone] = await Promise.all([
+      const [users, devices, audit, history, phone, integrations] = await Promise.all([
         api("GET", "/api/admin/users"),
         api("GET", "/api/admin/devices"),
         api("GET", "/api/admin/audit"),
         api("GET", "/api/admin/messages"),
         api("GET", "/api/admin/phone"),
+        api("GET", "/api/admin/integrations"),
       ]);
       me = users.me;
       renderUsers(users.users);
       renderDevices(devices.devices);
+      renderIntegrations(integrations);
       renderPhone(phone);
       renderAudit(audit.entries);
       renderHistory(history.messages, devices.devices.length);

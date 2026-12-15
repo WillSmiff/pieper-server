@@ -40,6 +40,26 @@
     </section>
 
     <section class="card">
+      <h2>Integrations</h2>
+      <p class="muted small">Other services (monitoring, scripts) can send pages with their own token:
+        <code>POST /api/hooks/page</code> with header <code>Authorization: Bearer &lt;token&gt;</code>
+        and body <code>{"text": "..."}</code>. Pages arrive as sent by "hook:&lt;name&gt;".
+        <span id="hook-limit"></span></p>
+      <div class="table-wrap">
+        <table id="integrations">
+          <thead><tr><th>Integration</th><th>Status</th><th>Last used</th><th>Created</th><th></th></tr></thead>
+          <tbody><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <form id="add-integration" class="inline-form">
+        <label>New integration
+          <input name="name" required maxlength="32" pattern="[A-Za-z0-9._\-]{1,32}" placeholder="monitoring">
+        </label>
+        <button type="submit">Add integration</button>
+      </form>
+    </section>
+
+    <section class="card">
       <div class="section-head">
         <h2>Phone line</h2>
         <span id="phone-state" class="muted small"></span>

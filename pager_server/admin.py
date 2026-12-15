@@ -1,4 +1,5 @@
-"""Admin backoffice: manage users, devices, sessions and the phone line, and read the audit log.
+"""Admin backoffice: manage users, devices, sessions, integrations and the phone line, and read
+the audit log.
 
 Every route in this router requires an admin (router-level dependency, so a new
 route can't accidentally be left open). Every change additionally requires a
@@ -36,6 +37,14 @@ class RenameIn(BaseModel):
 
 class NewDevice(BaseModel):
     name: str
+
+
+class NewIntegration(BaseModel):
+    name: str
+
+
+class EnabledIn(BaseModel):
+    enabled: bool
 
 
 class PresetIn(BaseModel):
@@ -212,6 +221,68 @@ async def delete_device(name: str, request: Request, ctx: Ctx = Depends(require_
     db.delete_device(name)
     await hub.kick(device_id)
     _audit(request, ctx, "device_deleted", name)
+    return {"ok": True}
+
+
+# ----------------------------------------------------------- integrations
+
+@router.get("/api/admin/integrations")
+async def list_integrations(ctx: Ctx = Depends(require_admin)):
+    return {
+        "max_pages": config.HOOK_MAX_PAGES,
+        "window_seconds": config.HOOK_WINDOW_SECONDS,
+        "integrations": [
+            {"name": i["name"], "enabled": bool(i["enabled"]),
+             "created_at": i["created_at"], "last_used": i["last_used"]}
+            for i in db.list_integrations()
+        ],
+    }
+
+
+def _integration(name: str):
+    integration = db.get_integration(name)
+    if integration is None:
+        raise HTTPException(status_code=404, detail="No such integration")
+    return integration
+
+
+@router.post("/api/admin/integrations")
+async def create_integration(body: NewIntegration, request: Request,
+                             ctx: Ctx = Depends(require_recent_auth)):
+    name = body.name.strip()
+    if not valid_name(name):
+        raise HTTPException(status_code=400, detail=NAME_RULES)
+    try:
+        token = db.add_integration(name)
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=409, detail="That integration name already exists")
+    _audit(request, ctx, "integration_created", name)
+    return {"name": name, "token": token}
+
+
+@router.post("/api/admin/integrations/{name}/rotate")
+async def rotate_integration(name: str, request: Request, ctx: Ctx = Depends(require_recent_auth)):
+    integration = _integration(name)
+    token = db.rotate_integration_token(integration["name"])
+    _audit(request, ctx, "integration_token_rotated", integration["name"])
+    return {"name": integration["name"], "token": token}
+
+
+@router.post("/api/admin/integrations/{name}/enabled")
+async def enable_integration(name: str, body: EnabledIn, request: Request,
+                             ctx: Ctx = Depends(require_recent_auth)):
+    integration = _integration(name)
+    db.set_integration_enabled(integration["name"], body.enabled)
+    _audit(request, ctx, "integration_enabled" if body.enabled else "integration_disabled",
+           integration["name"])
+    return {"ok": True}
+
+
+@router.delete("/api/admin/integrations/{name}")
+async def delete_integration(name: str, request: Request, ctx: Ctx = Depends(require_recent_auth)):
+    integration = _integration(name)
+    db.delete_integration(integration["name"])
+    _audit(request, ctx, "integration_deleted", integration["name"])
     return {"ok": True}
 
 

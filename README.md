@@ -23,6 +23,8 @@ sent to every connected pager device over a WebSocket.
 - **Phone line** (optional): call a phone number, enter a PIN and press a key to send one of nine
   preset pages, or type digits to send a numeric page. Runs through Asterisk and a SIP trunk on the same VPS. See
   [Phone line](#phone-line-asterisk--sip-trunk).
+- **Integrations**: other services, such as monitoring tools or scripts, can send pages over HTTPS
+  with their own token. See [Integrations](#integrations-webhooks).
 
 ## Setup
 
@@ -82,6 +84,7 @@ python tools/fake_device.py ws://localhost:8000/ws/device <token>
 | `PAGER_LOGIN_MAX_FAILURES_PER_USER` | `20` | Failed logins allowed per username per window |
 | `PAGER_RETENTION_DAYS` | `90` | Delete pages older than this (`0` = keep forever) |
 | `PAGER_SYNC_LIMIT` | `20` | Max missed pages returned per `sync` |
+| `PAGER_HOOK_MAX_PAGES` / `PAGER_HOOK_WINDOW_SECONDS` | `10` / `300` | Pages each integration may send per window |
 
 ## Admin backoffice
 
@@ -209,6 +212,36 @@ so don't leave a verbose console log running unattended.
 
 `manage.py` also has `phone-pin`, `phone-off` (removes the PIN and turns phone paging off),
 `phone-status` and `phone-token` (a new token; the old one stops working).
+
+## Integrations (webhooks)
+
+Other services can send pages without a user account: monitoring tools, scripts, home automation,
+anything that can make an HTTPS request. Create an integration on the admin page (**Integrations**)
+or with `manage.py add-integration <name>`. Each integration gets its own token, shown once.
+
+```bash
+curl -X POST https://<your-domain>/api/hooks/page \
+  -H "Authorization: Bearer <integration token>" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Backup server: disk 95% full"}'
+```
+
+The reply is `{"id": 42, "sent_to": 3}`, the same as for pages sent from the website.
+
+- Pages arrive as sent by `hook:<name>`. The colon can't appear in usernames, so a page from an
+  integration can't be mistaken for one from a person.
+- Text longer than the page limit (200 characters) is cut off with "…" rather than refused, since
+  the other service usually can't shorten it. Control characters are stripped as usual.
+- Each integration may send at most 10 pages per 5 minutes (see `PAGER_HOOK_*`). More is refused
+  with HTTP 429, so a flapping monitor can't flood the pagers.
+- Errors: `401` for a missing or wrong token (after 10 wrong tokens from one IP within 15 minutes,
+  that IP gets `429`), `403` for a disabled integration, `400` for an empty text.
+- An integration can be disabled (its pages are refused until enabled again), given a new token,
+  or deleted at any time. Creating, changing and deleting integrations is in the audit log, and
+  every page appears in the page history.
+
+Treat a token like a password: anyone who has it can page everyone. Give each service its own
+integration, so you can revoke one without touching the others.
 
 ## Device protocol
 

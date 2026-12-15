@@ -1,5 +1,5 @@
 """SQLite storage: users, sessions, devices, messages, acknowledgements, audit log,
-phone presets and settings."""
+phone presets, integrations and settings."""
 
 import sqlite3
 from contextlib import contextmanager
@@ -68,6 +68,15 @@ CREATE TABLE IF NOT EXISTS presets (
     digit      INTEGER PRIMARY KEY CHECK (digit BETWEEN 1 AND 9),
     body       TEXT NOT NULL,
     updated_at TEXT NOT NULL
+);
+-- Integrations: other services (monitoring, scripts) that may send pages with a token.
+CREATE TABLE IF NOT EXISTS integrations (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    token_hash TEXT NOT NULL UNIQUE,
+    enabled    INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    last_used  TEXT
 );
 -- Small key/value store (phone PIN hash, phone service token hash).
 CREATE TABLE IF NOT EXISTS settings (
@@ -513,3 +522,64 @@ def set_setting(name: str, value: str | None) -> None:
                 "ON CONFLICT(name) DO UPDATE SET value = excluded.value",
                 (name, value),
             )
+
+
+# --------------------------------------------------------- integrations
+
+def add_integration(name: str) -> str:
+    """Register an integration and return its (plaintext) token. Only shown once."""
+    token = new_device_token()
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO integrations (name, token_hash, created_at) VALUES (?, ?, ?)",
+            (name, hash_token(token), now()),
+        )
+    return token
+
+
+def rotate_integration_token(name: str) -> str | None:
+    token = new_device_token()
+    with connect() as conn:
+        cur = conn.execute(
+            "UPDATE integrations SET token_hash = ? WHERE name = ?", (hash_token(token), name)
+        )
+        return token if cur.rowcount else None
+
+
+def set_integration_enabled(name: str, enabled: bool) -> bool:
+    with connect() as conn:
+        return conn.execute(
+            "UPDATE integrations SET enabled = ? WHERE name = ?", (int(enabled), name)
+        ).rowcount > 0
+
+
+def delete_integration(name: str) -> bool:
+    with connect() as conn:
+        return conn.execute("DELETE FROM integrations WHERE name = ?", (name,)).rowcount > 0
+
+
+def get_integration(name: str):
+    with connect() as conn:
+        return conn.execute(
+            "SELECT id, name, enabled, created_at, last_used FROM integrations WHERE name = ?",
+            (name,),
+        ).fetchone()
+
+
+def integration_by_token(token: str):
+    with connect() as conn:
+        return conn.execute(
+            "SELECT id, name, enabled FROM integrations WHERE token_hash = ?", (hash_token(token),)
+        ).fetchone()
+
+
+def touch_integration(integration_id: int) -> None:
+    with connect() as conn:
+        conn.execute("UPDATE integrations SET last_used = ? WHERE id = ?", (now(), integration_id))
+
+
+def list_integrations():
+    with connect() as conn:
+        return conn.execute(
+            "SELECT id, name, enabled, created_at, last_used FROM integrations ORDER BY name"
+        ).fetchall()
