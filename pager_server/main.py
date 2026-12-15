@@ -95,7 +95,11 @@ async def origin_check_and_no_store(request: Request, call_next):
     if request.method not in ("GET", "HEAD", "OPTIONS") and not _same_site_request(request):
         return JSONResponse({"error": "Cross-site request blocked"}, status_code=403)
     response = await call_next(request)
-    if not request.url.path.startswith("/static/"):
+    if request.url.path.startswith("/static/"):
+        # May be cached, but must be revalidated (cheap 304 via ETag) so that an update
+        # never leaves an old script running against a new page.
+        response.headers["Cache-Control"] = "no-cache"
+    else:
         # Pages can contain one-time secrets (tokens, temporary passwords): never cache.
         response.headers["Cache-Control"] = "no-store"
     return response
