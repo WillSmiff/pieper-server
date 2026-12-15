@@ -1,31 +1,35 @@
-<!doctype html>
+{% from "_macros.html" import logo %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Pager{% endblock %}</title>
+  <title>{% block title %}Pieper{% endblock %}</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <div class="page {% block main_class %}{% endblock %}">
   {% if user %}
-  <header>
-    <h1><a href="/">Pager</a></h1>
-    <nav>
-      {% if not setup_required %}<a href="/">Send</a>{% endif %}
-      {% if is_admin %}<a href="/admin">Admin</a>{% endif %}
-      <a href="/account">Account</a>
-      <form method="post" action="/logout">
-        <span class="muted">{{ user }}</span>
-        <button type="submit" class="link">Sign out</button>
+  {% set path = request.url.path %}
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">{{ logo() }}<span class="brand-name">Pieper</span></a>
+      <nav class="mainnav" aria-label="Main">
+        {% if not setup_required %}<a href="/"{% if path == "/" %} aria-current="page"{% endif %}>Send</a>{% endif %}
+        <a href="/account"{% if path.startswith("/account") %} aria-current="page"{% endif %}>Account</a>
+        {% if is_admin %}<a href="/admin"{% if path.startswith("/admin") %} aria-current="page"{% endif %}>Admin</a>{% endif %}
+      </nav>
+      <form method="post" action="/logout" class="userbox">
+        <span class="avatar" aria-hidden="true">{{ user[:2] | upper }}</span>
+        <span class="username">{{ user }}</span>
+        <button type="submit" class="ghost">Sign out</button>
       </form>
-    </nav>
+    </div>
   </header>
-  {% endif %}
-  <main>
+  <main class="container">
     {% block content %}{% endblock %}
   </main>
-  </div>
+  {% else %}
+  {% block bare %}{% endblock %}
+  {% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

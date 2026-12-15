@@ -1,128 +1,155 @@
 {% extends "base.html" %}
-{% block title %}Pager · Admin{% endblock %}
-{% block main_class %}wide{% endblock %}
+{% from "_macros.html" import icon %}
+{% block title %}Pieper · Admin{% endblock %}
 {% block content %}
+    <div class="page-head"><h1>Admin</h1></div>
     <p id="status" class="banner hidden" role="status"></p>
 
-    <section class="card">
-      <h2>Users</h2>
-      <div class="table-wrap">
-        <table id="users">
-          <thead><tr><th>User</th><th>Role</th><th>2FA</th><th>Status</th><th>Sessions</th><th>Created</th><th></th></tr></thead>
-          <tbody><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
-        </table>
+    <div class="tabbar" role="tablist" aria-label="Admin sections">
+      <button type="button" role="tab" id="tab-users" aria-controls="panel-users" aria-selected="true">Users <span class="count" id="count-users"></span></button>
+      <button type="button" role="tab" id="tab-devices" aria-controls="panel-devices" aria-selected="false">Devices <span class="count" id="count-devices"></span></button>
+      <button type="button" role="tab" id="tab-integrations" aria-controls="panel-integrations" aria-selected="false">Integrations <span class="count" id="count-integrations"></span></button>
+      <button type="button" role="tab" id="tab-phone" aria-controls="panel-phone" aria-selected="false">Phone line <span class="count" id="count-phone"></span></button>
+      <button type="button" role="tab" id="tab-logs" aria-controls="panel-logs" aria-selected="false">Logs</button>
+    </div>
+
+    <section class="card flush" id="panel-users" role="tabpanel" aria-labelledby="tab-users">
+      <div class="card-head">
+        <div><h2>Users</h2><p class="muted small" id="users-summary"></p></div>
+        <button type="button" class="add-toggle" aria-controls="add-user" aria-expanded="false">{{ icon("plus", 16) }}Add user</button>
       </div>
-      <form id="add-user" class="inline-form">
-        <label>New user
+      <form id="add-user" class="add-form hidden">
+        <label>Username
           <input name="username" required maxlength="32" pattern="[A-Za-z0-9._\-]{1,32}" placeholder="username">
         </label>
         <label class="checkbox"><input type="checkbox" name="is_admin"> Admin</label>
         <button type="submit">Add user</button>
+        <button type="button" class="secondary add-cancel">Cancel</button>
+        <p class="note muted small">They get a temporary password to change at first sign-in.
+          Admins must also set up two-factor authentication.</p>
       </form>
-      <p class="muted small">New users get a temporary password that they must change at first sign-in.
-        Admins must also set up two-factor authentication.</p>
-    </section>
-
-    <section class="card">
-      <h2>Devices</h2>
       <div class="table-wrap">
-        <table id="devices">
-          <thead><tr><th>Device</th><th>Status</th><th>Last seen</th><th>Created</th><th></th></tr></thead>
-          <tbody><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+        <table id="users">
+          <thead><tr><th>User</th><th>Role</th><th>2FA</th><th>Status</th><th>Sessions</th><th>Created</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
         </table>
       </div>
-      <form id="add-device" class="inline-form">
-        <label>New device
+    </section>
+
+    <section class="card flush hidden" id="panel-devices" role="tabpanel" aria-labelledby="tab-devices">
+      <div class="card-head">
+        <div><h2>Devices</h2><p class="muted small" id="devices-summary"></p></div>
+        <button type="button" class="add-toggle" aria-controls="add-device" aria-expanded="false">{{ icon("plus", 16) }}Add device</button>
+      </div>
+      <form id="add-device" class="add-form hidden">
+        <label>Device name
           <input name="name" required maxlength="32" pattern="[A-Za-z0-9._\-]{1,32}" placeholder="pager-name">
         </label>
         <button type="submit">Add device</button>
+        <button type="button" class="secondary add-cancel">Cancel</button>
       </form>
-    </section>
-
-    <section class="card">
-      <h2>Integrations</h2>
-      <p class="muted small">Other services (monitoring, scripts) can send pages with their own token:
-        <code>POST /api/hooks/page</code> with header <code>Authorization: Bearer &lt;token&gt;</code>
-        and body <code>{"text": "..."}</code>. Pages arrive as sent by "hook:&lt;name&gt;".
-        <span id="hook-limit"></span></p>
       <div class="table-wrap">
-        <table id="integrations">
-          <thead><tr><th>Integration</th><th>Status</th><th>Last used</th><th>Created</th><th></th></tr></thead>
-          <tbody><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+        <table id="devices">
+          <thead><tr><th>Device</th><th>Status</th><th>Last seen</th><th>Created</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
         </table>
       </div>
-      <form id="add-integration" class="inline-form">
-        <label>New integration
+    </section>
+
+    <section class="card flush hidden" id="panel-integrations" role="tabpanel" aria-labelledby="tab-integrations">
+      <div class="card-head">
+        <div>
+          <h2>Integrations</h2>
+          <p class="muted small">Services send pages with their own token: <code>POST /api/hooks/page</code> with
+            <code>Authorization: Bearer &lt;token&gt;</code> and <code>{"text": "..."}</code>.
+            Pages arrive from "hook:&lt;name&gt;". <span id="hook-limit"></span></p>
+        </div>
+        <button type="button" class="add-toggle" aria-controls="add-integration" aria-expanded="false">{{ icon("plus", 16) }}Add integration</button>
+      </div>
+      <form id="add-integration" class="add-form hidden">
+        <label>Integration name
           <input name="name" required maxlength="32" pattern="[A-Za-z0-9._\-]{1,32}" placeholder="integration name">
         </label>
         <button type="submit">Add integration</button>
+        <button type="button" class="secondary add-cancel">Cancel</button>
       </form>
-    </section>
-
-    <section class="card">
-      <div class="section-head">
-        <h2>Phone line</h2>
-        <span id="phone-state" class="muted small"></span>
-      </div>
-      <p class="muted small">Callers enter the phone PIN, then press a key from 1 to 9 to send that
-        preset page to all pagers, or press * and type digits followed by # to send those digits
-        (a numeric page, e.g. a number to call back). Pages arrive as sent by "phone line".</p>
       <div class="table-wrap">
-        <table id="presets">
-          <thead><tr><th>Key</th><th>Page text</th><th></th></tr></thead>
-          <tbody><tr><td colspan="3" class="muted">Loading…</td></tr></tbody>
+        <table id="integrations">
+          <thead><tr><th>Integration</th><th>Status</th><th>Last used</th><th>Created</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
         </table>
       </div>
-      <form id="add-preset" class="inline-form">
-        <label class="key">Key
+    </section>
+
+    <section class="card flush hidden" id="panel-phone" role="tabpanel" aria-labelledby="tab-phone">
+      <div class="card-head">
+        <div>
+          <h2>Phone line <span id="phone-state" class="pill"></span></h2>
+          <p class="muted small">Callers enter the PIN, then press 1–9 to send that preset, or * followed by digits
+            and # to send a number. Pages arrive from "phone line".</p>
+        </div>
+        <button type="button" class="add-toggle" aria-controls="add-preset" aria-expanded="false">{{ icon("plus", 16) }}Add preset</button>
+      </div>
+      <form id="add-preset" class="add-form hidden">
+        <label class="fixed">Key
           <select name="digit">
             <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
             <option>6</option><option>7</option><option>8</option><option>9</option>
           </select>
         </label>
         <label>Page text
-          <input name="text" required maxlength="200">
+          <input name="text" required maxlength="200" placeholder="Text sent when this key is pressed">
         </label>
         <button type="submit">Save preset</button>
+        <button type="button" class="secondary add-cancel">Cancel</button>
       </form>
-      <form id="phone-pin" class="inline-form">
-        <label>Phone PIN
-          <input name="pin" type="password" inputmode="numeric" autocomplete="new-password"
-                 required pattern="[0-9]{6,12}" maxlength="12" placeholder="6-12 digits">
-        </label>
-        <button type="submit" class="secondary">Set PIN</button>
+      <div id="presets" class="preset-grid"><p class="empty">Loading…</p></div>
+      <div class="panel-foot">
+        <form id="phone-pin">
+          <label>Phone PIN
+            <input name="pin" type="password" inputmode="numeric" autocomplete="new-password"
+                   required pattern="[0-9]{6,12}" maxlength="12" placeholder="6-12 digits">
+          </label>
+          <button type="submit" class="secondary">Set PIN</button>
+        </form>
         <button type="button" id="phone-off" class="danger">Turn off phone paging</button>
-      </form>
+      </div>
     </section>
 
-    <section class="card">
-      <h2>Audit log</h2>
-      <div class="table-wrap scroll">
+    <section class="card flush hidden" id="panel-logs" role="tabpanel" aria-labelledby="tab-logs">
+      <div class="card-head">
+        <div><h2>Logs</h2><p class="muted small" id="logs-summary">Admin actions, newest first</p></div>
+        <div class="segmented" role="group" aria-label="Which log">
+          <button type="button" id="show-audit" aria-pressed="true">Audit log</button>
+          <button type="button" id="show-history" aria-pressed="false">Page history</button>
+        </div>
+      </div>
+      <div id="log-audit" class="table-wrap">
         <table id="audit">
           <thead><tr><th>Time</th><th>By</th><th>Action</th><th>Target</th><th>Details</th><th>IP</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
-    </section>
-
-    <section class="card">
-      <div class="section-head">
-        <h2>Page history</h2>
-        <button type="button" id="wipe-history" class="small danger">Wipe history</button>
-      </div>
-      <div class="table-wrap scroll">
-        <table id="history">
-          <thead><tr><th>#</th><th>Time</th><th>From</th><th>Message</th><th>Received</th></tr></thead>
-          <tbody></tbody>
-        </table>
+      <div id="log-history" class="hidden">
+        <div class="table-wrap">
+          <table id="history">
+            <thead><tr><th>#</th><th>Time</th><th>From</th><th>Message</th><th>Received</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="panel-foot end">
+          <button type="button" id="wipe-history" class="small danger">Wipe history</button>
+        </div>
       </div>
     </section>
 
-    <dialog id="reauth-dialog">
-      <form id="reauth-form" method="dialog">
-        <h2>Confirm it's you</h2>
-        <p class="muted">Admin changes need your password and a fresh code.</p>
-        <p id="reauth-error" class="error"></p>
+    <dialog id="reauth-dialog" aria-labelledby="reauth-title">
+      <form id="reauth-form" method="dialog" class="form-stack">
+        <div>
+          <div class="title-icon"><span class="icon-tile">{{ icon("lock", 20) }}</span><h2 id="reauth-title">Confirm it's you</h2></div>
+          <p class="muted">Admin changes need your password and a fresh code.</p>
+          <p id="reauth-error" class="error"></p>
+        </div>
         <label>Password
           <input name="password" type="password" autocomplete="current-password" required maxlength="256">
         </label>
@@ -136,11 +163,11 @@
       </form>
     </dialog>
 
-    <dialog id="secret-dialog">
+    <dialog id="secret-dialog" aria-labelledby="secret-title">
       <h2 id="secret-title"></h2>
-      <p id="secret-text"></p>
-      <p><code id="secret-value" class="secret"></code></p>
-      <p class="warn small">This is shown only once. It isn't stored anywhere you can look it up later.</p>
+      <p id="secret-text" class="muted"></p>
+      <code id="secret-value" class="secret"></code>
+      <p class="alert warn">{{ icon("warn") }}<span>This is shown only once. It isn't stored anywhere you can look it up later.</span></p>
       <div class="row">
         <button type="button" id="secret-copy" class="secondary">Copy</button>
         <button type="button" id="secret-close">Done</button>

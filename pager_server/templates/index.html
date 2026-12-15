@@ -1,61 +1,78 @@
 {% extends "base.html" %}
 {% block content %}
-    <section class="card">
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" id="tab-text" aria-selected="true" aria-controls="panel-text">Text</button>
-        <button type="button" role="tab" id="tab-drawing" aria-selected="false" aria-controls="panel-drawing">Drawing</button>
-      </div>
-      <form id="compose">
-        <div id="panel-text" role="tabpanel" aria-labelledby="tab-text">
-          <label for="text">Message</label>
-          <textarea id="text" maxlength="{{ max_len }}" rows="4"
-                    placeholder="Type a page… (Ctrl+Enter to send)"></textarea>
-          <span id="counter" class="muted">0 / {{ max_len }}</span>
-        </div>
-        <div id="panel-drawing" role="tabpanel" aria-labelledby="tab-drawing" class="hidden">
-          <div class="toolbar">
-            <span class="segmented" role="group" aria-label="Tool">
-              <button type="button" class="small secondary" id="tool-pen" aria-pressed="true">Pen</button>
-              <button type="button" class="small secondary" id="tool-eraser" aria-pressed="false">Eraser</button>
-            </span>
-            <label class="size">Size
-              <select id="brush-size">
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3" selected>3</option>
-                <option value="5">5</option>
-                <option value="8">8</option>
-                <option value="14">14</option>
-              </select>
-            </label>
-            <span class="pad-actions">
-              <button type="button" class="small secondary" id="undo" disabled>Undo</button>
-              <button type="button" class="small danger" id="clear-pad">Clear</button>
-            </span>
+  <div class="layout">
+    <div class="col-main">
+      <section class="card">
+        <div class="card-head">
+          <h1>New page</h1>
+          <div class="segmented" role="tablist" aria-label="Page type">
+            <button type="button" role="tab" id="tab-text" aria-selected="true" aria-controls="panel-text">Text</button>
+            <button type="button" role="tab" id="tab-drawing" aria-selected="false" aria-controls="panel-drawing">Drawing</button>
           </div>
-          <canvas id="pad" width="{{ drawing_width }}" height="{{ drawing_height }}"
-                  role="img" aria-label="Drawing pad, {{ drawing_width }} by {{ drawing_height }} pixels"></canvas>
-          <label for="caption" class="caption">Caption <span class="muted">(optional)</span>
-            <input id="caption" maxlength="{{ max_len }}" autocomplete="off" placeholder="Shown in the notification">
-          </label>
         </div>
-        <div class="row">
-          <span class="muted small" id="hint"></span>
-          <button type="submit" id="send">Send to all pagers</button>
+        <form id="compose">
+          <div id="panel-text" role="tabpanel" aria-labelledby="tab-text">
+            <label for="text">Message</label>
+            <textarea id="text" maxlength="{{ max_len }}" rows="5" placeholder="Type a page…"></textarea>
+          </div>
+          <div id="panel-drawing" role="tabpanel" aria-labelledby="tab-drawing" class="hidden">
+            <div class="tool-row">
+              <span class="segmented small" role="group" aria-label="Tool">
+                <button type="button" id="tool-pen" aria-pressed="true">Pen</button>
+                <button type="button" id="tool-eraser" aria-pressed="false">Eraser</button>
+              </span>
+              <label class="size">Size
+                <select id="brush-size">
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3" selected>3</option>
+                  <option value="5">5</option>
+                  <option value="8">8</option>
+                  <option value="14">14</option>
+                </select>
+              </label>
+              <span class="pad-actions">
+                <button type="button" class="small secondary" id="undo" disabled>Undo</button>
+                <button type="button" class="small danger" id="clear-pad">Clear</button>
+              </span>
+            </div>
+            <canvas id="pad" width="{{ drawing_width }}" height="{{ drawing_height }}"
+                    role="img" aria-label="Drawing pad, {{ drawing_width }} by {{ drawing_height }} pixels"></canvas>
+            <label for="caption" class="caption">Caption <span class="muted">(optional)</span>
+              <input id="caption" maxlength="{{ max_len }}" autocomplete="off" placeholder="Shown in the notification">
+            </label>
+          </div>
+          <div class="row compose-foot">
+            <span class="meta"><span id="counter"></span><span id="hint"></span></span>
+            <button type="submit" id="send">Send to all pagers</button>
+          </div>
+          <p id="feedback" role="status"></p>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2 class="card-head">Recent pages</h2>
+        <ul id="messages" class="messages"><li class="muted">Loading…</li></ul>
+      </section>
+    </div>
+
+    <aside class="col-side">
+      <section class="card">
+        <div class="card-head">
+          <h2>Devices</h2>
+          <span id="online-summary" class="muted small"></span>
         </div>
-        <p id="feedback" role="status"></p>
-      </form>
-    </section>
-
-    <section class="card">
-      <h2>Devices <span id="online-summary" class="muted"></span></h2>
-      <ul id="devices" class="devices"><li class="muted">Loading…</li></ul>
-    </section>
-
-    <section class="card">
-      <h2>Recent pages</h2>
-      <ul id="messages" class="messages"><li class="muted">Loading…</li></ul>
-    </section>
+        <ul id="devices" class="devices"><li class="muted">Loading…</li></ul>
+      </section>
+      {% if phone_on %}
+      <section class="card dark">
+        <span class="muted small">Phone line</span>
+        <h2>On · {{ preset_count }} preset{{ "" if preset_count == 1 else "s" }}</h2>
+        <p class="muted small">Call in, enter the PIN, then press 1–9 for a preset or * for a number.</p>
+      </section>
+      {% endif %}
+    </aside>
+  </div>
 {% endblock %}
 {% block scripts %}<script src="/static/drawing.js"></script>
 <script src="/static/app.js"></script>{% endblock %}

@@ -175,6 +175,9 @@ async def index(request: Request):
         max_len=config.MAX_MESSAGE_LENGTH,
         drawing_width=config.DRAWING_WIDTH,
         drawing_height=config.DRAWING_HEIGHT,
+        phone_on=(db.get_setting(phone.PIN_SETTING) is not None
+                  and db.get_setting(phone.TOKEN_SETTING) is not None),
+        preset_count=len(db.list_presets()),
     )
 
 

@@ -1,23 +1,37 @@
 {% extends "base.html" %}
-{% block title %}Pager · Set up two-factor authentication{% endblock %}
+{% from "_macros.html" import alert %}
+{% block title %}Pieper · Set up two-factor authentication{% endblock %}
 {% block content %}
-    <section class="card">
-      <h2>Set up two-factor authentication</h2>
+    <div class="page-head">
+      <a href="/account" class="back">← Account</a>
+      <h1>Set up two-factor authentication</h1>
+    </div>
+
+    <section class="card setup">
       <ol class="steps">
-        <li>Open your authenticator app and add a new account.</li>
-        <li>Scan this QR code, or type the key below by hand.</li>
-        <li>Enter the 6-digit code the app shows.</li>
+        <li><div class="step-body">
+          <p class="step-title">Open your authenticator app</p>
+          <p class="muted small">Add a new account in it.</p>
+        </div></li>
+        <li><div class="step-body">
+          <p class="step-title">Scan the QR code</p>
+          <p class="muted small">Or type this key by hand:</p>
+          <p><code class="secret">{{ secret }}</code></p>
+        </div></li>
+        <li><div class="step-body">
+          {% if error %}{{ alert("error", error) }}{% endif %}
+          <form method="post" action="/account/2fa">
+            <label>Enter the 6-digit code the app shows
+              <input name="code" class="code-input short" inputmode="numeric" autocomplete="one-time-code"
+                     pattern="[0-9 ]{6,7}" maxlength="7" required autofocus>
+            </label>
+            <div class="actions-row">
+              <button type="submit">Enable</button>
+              <a href="/account" class="muted">Cancel</a>
+            </div>
+          </form>
+        </div></li>
       </ol>
-      <div class="qr">{{ qr }}</div>
-      <p>Key: <code class="secret">{{ secret }}</code></p>
-      {% if error %}<p class="error">{{ error }}</p>{% endif %}
-      <form method="post" action="/account/2fa">
-        <label>Code from the app
-          <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}"
-                 maxlength="7" required autofocus>
-        </label>
-        <button type="submit">Enable</button>
-        <a href="/account" class="muted cancel">Cancel</a>
-      </form>
+      <div class="qr-box"><div class="qr">{{ qr }}</div></div>
     </section>
 {% endblock %}

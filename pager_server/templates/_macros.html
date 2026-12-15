@@ -1,0 +1,19 @@
+{# Shared bits of markup. Inline SVG uses presentation attributes, not style="", so the CSP allows it. #}
+{% macro logo(width=34, height=24, label=None) -%}
+<svg width="{{ width }}" height="{{ height }}" viewBox="0 0 34 24"{% if label %} role="img" aria-label="{{ label }}"{% else %} aria-hidden="true"{% endif %}><rect x="1" y="1" width="32" height="22" rx="5" fill="#2d2f36"/><rect x="5" y="5" width="24" height="10" rx="2" fill="#9bbc0f"/><rect x="9" y="8" width="16" height="2" fill="#5f7d16"/><rect x="9" y="11" width="10" height="2" fill="#5f7d16"/></svg>
+{%- endmacro %}
+
+{% macro icon(name, size=18) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == "check" %}<path d="M5 12l5 5 9-10"/>
+{%- elif name == "warn" %}<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17v.5"/>
+{%- elif name == "error" %}<circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/>
+{%- elif name == "phone" %}<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>
+{%- elif name == "lock" %}<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+{%- elif name == "plus" %}<path d="M12 5v14M5 12h14"/>
+{%- endif %}</svg>
+{%- endmacro %}
+
+{% macro alert(kind, text) -%}
+<p class="alert {{ kind }}"{% if kind == "error" %} role="alert"{% endif %}>{{ icon({"ok": "check", "warn": "warn", "error": "error"}[kind]) }}<span>{{ text }}</span></p>
+{%- endmacro %}

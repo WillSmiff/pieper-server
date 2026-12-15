@@ -14,7 +14,7 @@
   let mode = "text";
 
   function updateCounter() {
-    counter.textContent = `${text.value.length} / ${MAX_LEN}`;
+    counter.textContent = `${text.value.length} / ${MAX_LEN} · Ctrl+Enter to send`;
   }
 
   function el(tag, cls, content) {
@@ -175,6 +175,7 @@
       panel.classList.toggle("hidden", name !== m);
     }
     hint.textContent = m === "drawing" ? "Pagers show the drawing full-screen." : "";
+    counter.classList.toggle("hidden", m === "drawing");
     feedback.textContent = "";
     if (m === "text") text.focus();
   }
@@ -182,12 +183,22 @@
   tabs.drawing[0].addEventListener("click", () => setMode("drawing"));
 
   // ---------------------------------------------------------------- status
+  // Round badge with initials; hooks and the phone line get their own colours.
+  function avatar(sender) {
+    let kind = "person", label = sender.slice(0, 2);
+    if (sender.startsWith("hook:")) { kind = "hook"; label = "HK"; }
+    else if (sender === "phone line") { kind = "phone"; label = "PH"; }
+    const a = el("span", `avatar ${kind}`, label.toUpperCase());
+    a.setAttribute("aria-hidden", "true");
+    return a;
+  }
+
   function render(data) {
     deviceCount = data.device_count;
 
     devicesEl.replaceChildren();
     const online = data.devices.filter((d) => d.online).length;
-    summaryEl.textContent = `(${online} of ${data.devices.length} online)`;
+    summaryEl.textContent = data.devices.length ? `${online} of ${data.devices.length} online` : "";
     if (!data.devices.length) {
       devicesEl.append(el("li", "muted", "No devices registered. Add one with: python manage.py add-device <name>"));
     }
@@ -195,7 +206,7 @@
       const li = el("li");
       li.append(el("span", d.online ? "dot on" : "dot off"));
       li.append(el("span", "name", d.name));
-      li.append(el("span", "muted", d.online ? "online" : `last seen ${fmtTime(d.last_seen)}`));
+      li.append(el("span", "muted", d.online ? "online" : d.last_seen ? `seen ${fmtTime(d.last_seen)}` : "never connected"));
       devicesEl.append(li);
     }
 
@@ -203,13 +214,15 @@
     if (!data.messages.length) messagesEl.append(el("li", "muted", "No pages sent yet."));
     for (const m of data.messages) {
       const li = el("li");
+      li.append(avatar(m.sender));
+      const content = el("div", "content");
       const meta = el("div", "meta");
       meta.append(el("strong", null, m.sender));
-      meta.append(el("span", "muted", ` · ${fmtTime(m.created_at)} · `));
-      meta.append(el("span", "muted", `received by ${m.acks}/${deviceCount}`));
-      li.append(meta);
-      if (m.has_image) li.append(window.PagerDrawing.thumbnail(m.id));
-      if (m.body) li.append(el("div", "body", m.body));
+      meta.append(document.createTextNode(` · ${fmtTime(m.created_at)} · received by ${m.acks}/${deviceCount}`));
+      content.append(meta);
+      if (m.has_image) content.append(window.PagerDrawing.thumbnail(m.id));
+      if (m.body) content.append(el("div", "body", m.body));
+      li.append(content);
       messagesEl.append(li);
     }
   }
